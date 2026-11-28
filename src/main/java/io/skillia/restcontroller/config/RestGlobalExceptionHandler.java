@@ -2,10 +2,14 @@ package io.skillia.restcontroller.config;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -25,9 +29,7 @@ public class RestGlobalExceptionHandler {
 
     private static final String MESSAGE_FIELD = "message";
     private static final String VALIDATION_ERROR = "Validation error";
-
-    private RestGlobalExceptionHandler() {
-    }
+    private static final Logger log = LoggerFactory.getLogger(RestGlobalExceptionHandler.class);
 
     // @Hidden -> avoid showing by default the handled @ResponseStatus on every OpenAPI doc endpoint
     @Hidden
@@ -91,7 +93,42 @@ public class RestGlobalExceptionHandler {
         var problem = ProblemDetail.forStatus(HttpStatus.METHOD_NOT_ALLOWED);
         problem.setTitle("Method Not Allowed");
         problem.setDetail("The HTTP method '" + ex.getMethod() + "' is not supported for this endpoint.");
+        problem.setProperty(MESSAGE_FIELD, problem.getDetail());
         problem.setProperty("supportedMethods", supportedMethodsStrList);
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(problem);
+    }
+
+    // Default fallback
+    @ExceptionHandler(Exception.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public static ResponseEntity<ProblemDetail> handleGenericException(Exception ex) {
+        log.error("Unhandled exception occurred", ex);
+        var problem = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        problem.setTitle("Internal Server Error");
+        problem.setDetail(ex.getMessage());
+        problem.setProperty(MESSAGE_FIELD, ex.getMessage());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(problem);
+    }
+
+    @Hidden
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+    public static ResponseEntity<ProblemDetail> handleHttpMediaTypeNotSupportedException(HttpMediaTypeNotSupportedException ex) {
+        var problem = ProblemDetail.forStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+        problem.setTitle("Unsupported Media Type");
+        problem.setDetail(ex.getMessage());
+        problem.setProperty(MESSAGE_FIELD, ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(problem);
+    }
+
+    @Hidden
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public static ResponseEntity<ProblemDetail> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex) {
+        var problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setTitle(VALIDATION_ERROR);
+        problem.setDetail(ex.getMostSpecificCause().getMessage());
+        problem.setProperty(MESSAGE_FIELD, ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.badRequest().body(problem);
     }
 }

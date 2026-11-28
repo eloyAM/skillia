@@ -1,5 +1,6 @@
 package io.skillia.service.utils;
 
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -26,4 +27,10 @@ public final class FunctionalUtils {
     public static <T> Stream<T> iterableToStream(Iterable<T> iterable) {
         return iterableToStream(iterable, false);
     }
+
+    public static <T> T createAndInitialize(T obj, Consumer<T> consumer) {
+        consumer.accept(obj);
+        return obj;
+    }
+
 }

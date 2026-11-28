@@ -7,10 +7,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.result.MockMvcResultHandlers;
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -22,74 +22,83 @@ class AuthControllerTest {
     @Test
     void loginWithValidCredentialsOkReturnsToken() throws Exception {
         mvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\": \"hugo.reyes\", \"password\":  \"1234\"}")
-                )
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.token").isString())
-                .andExpect(MockMvcResultMatchers.jsonPath("$.token").value(Matchers.matchesRegex(JWT_REGEX)))
-                .andDo(MockMvcResultHandlers.print());
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"username": "hugo.reyes", "password": "1234"}""")
+            )
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.token").isString())
+            .andExpect(jsonPath("$.token").value(Matchers.matchesRegex(JWT_REGEX)))
+            .andDo(print());
     }
 
     @Test
     void loginWithInvalidCredentialsKo401() throws Exception {
         mvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\": \"invented.user\", \"password\":  \"randomPassword\"}")
-                )
-                .andExpect(MockMvcResultMatchers.status().isUnauthorized())
-                .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.detail").value("Invalid credentials"))
-                .andDo(MockMvcResultHandlers.print());
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"username": "invented.user", "password": "randomPassword"}""")
+            )
+            .andExpect(status().isUnauthorized())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.detail").value("Invalid credentials"))
+            .andDo(print());
     }
 
     @Test
     void loginWithInvalidBodySchemaIncludingSomeValidPropKo400() throws Exception {
         mvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"user\": \"invented.user\", \"password\":  \"randomPassword\"}")
-                )
-                .andExpect(MockMvcResultMatchers.status().isBadRequest())
-                .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.message").isNotEmpty())
-                .andDo(MockMvcResultHandlers.print());
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"user": "invented.user", "password":  "randomPassword"}""")
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.message").isNotEmpty())
+            .andDo(print());
     }
 
     @Test
     void loginWithInvalidBodySchemaKo400() throws Exception {
         mvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"randomprop1\": \"monday\", \"randomprop2\":  \"tuesday\"}")
-                )
-                .andExpect(MockMvcResultMatchers.status().is4xxClientError())
-                .andExpect(MockMvcResultMatchers.content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.message").isNotEmpty())
-                .andDo(MockMvcResultHandlers.print());
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"randomprop1": "monday", "randomprop2":  "tuesday"}""")
+            )
+            .andExpect(status().is4xxClientError())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.message").isNotEmpty())
+            .andDo(print());
     }
 
     @Test
     void loginWithContentTypeMissingBodyKo400() throws Exception {
         mvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                )
-                .andExpect(MockMvcResultMatchers.status().isBadRequest())
-                .andDo(MockMvcResultHandlers.print());
+                // no content
+                .contentType(MediaType.APPLICATION_JSON)
+            )
+            .andExpect(status().isBadRequest())
+            .andDo(print());
     }
 
     @Test
-    void loginWithBodyMissingContentTypeKoKo400() throws Exception {
+    void loginWithBodyMissingContentTypeKo415() throws Exception {
         mvc.perform(post("/api/auth/login")
-                        .content("{\"username\": \"hugo.reyes\", \"password\":  \"1234\"}")
-                )
-                .andExpect(MockMvcResultMatchers.status().isUnsupportedMediaType())
-                .andDo(MockMvcResultHandlers.print());
+                // no content type
+                .content("""
+                    {"username": "hugo.reyes", "password": "1234"}""")
+            )
+            .andExpect(status().isUnsupportedMediaType())
+            .andDo(print());
     }
 
     @Test
     void loginMissingContentTypeAndBodyKo400() throws Exception {
         mvc.perform(post("/api/auth/login"))
-                .andExpect(MockMvcResultMatchers.status().isBadRequest())
-                .andDo(MockMvcResultHandlers.print());
+            // no content
+            // no content type
+            .andExpect(status().isBadRequest())
+            .andDo(print());
     }
 }

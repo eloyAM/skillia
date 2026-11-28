@@ -1,6 +1,7 @@
 package io.skillia.it.controller.testutils;
 
 import com.jayway.jsonpath.JsonPath;
+import io.skillia.service.utils.FunctionalUtils;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -17,8 +18,8 @@ public class ControllerTestUtils {
         });
         HttpEntity<String> request = new HttpEntity<>(jsonCredentials, headers);
         String body = testRestTemplate
-                .postForEntity("/api/auth/login", request, String.class)
-                .getBody();
+            .postForEntity("/api/auth/login", request, String.class)
+            .getBody();
         return JsonPath.read(body, "$.token");
     }
 
@@ -27,12 +28,11 @@ public class ControllerTestUtils {
     }
 
     public static HttpHeaders createHeaders(Consumer<HttpHeaders> headersConsumer) {
-        HttpHeaders headers = new HttpHeaders();
-        headersConsumer.accept(headers);
-        return headers;
+        return FunctionalUtils.createAndInitialize(new HttpHeaders(), headersConsumer);
     }
 
     static class Constants {
-        public static final String JSON_STR_HR_AUTH_BODY = "{\"username\": \"hugo.reyes\", \"password\": \"1234\"}";
+        public static final String JSON_STR_HR_AUTH_BODY = """
+            {"username": "hugo.reyes", "password": "1234"}""";
     }
 }

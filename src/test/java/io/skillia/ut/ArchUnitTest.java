@@ -59,7 +59,7 @@ class ArchUnitTest {
             .layeredArchitecture()
             .consideringOnlyDependenciesInAnyPackage("io.skillia..")
             // Architecture definition
-            .layer("Model").definedBy("io.skillia.dto..")
+            .layer("Dto").definedBy("io.skillia.dto..")
             .layer("Presentation").definedBy(
                 "io.skillia.view..",
                 "io.skillia.restcontroller.."
@@ -77,10 +77,10 @@ class ArchUnitTest {
             );
         // Architecture rules
         ArchRule rule = layeredArchitecture
-            .whereLayer("Model").mayNotAccessAnyLayer()
-            .whereLayer("Presentation").mayOnlyAccessLayers("Business", "Model")
-            .whereLayer("Business").mayOnlyAccessLayers("DataAccess", "Model")
-            .whereLayer("DataAccess").mayOnlyAccessLayers("Model");
+            .whereLayer("Dto").mayNotAccessAnyLayer()
+            .whereLayer("Presentation").mayOnlyAccessLayers("Business", "Dto")
+            .whereLayer("Business").mayOnlyAccessLayers("DataAccess", "Dto")
+            .whereLayer("DataAccess").mayOnlyAccessLayers("Dto");
         rule.check(APPLICATION_CLASSES);
     }
 
@@ -143,6 +143,7 @@ class ArchUnitTest {
                 "java..",
                 "jakarta..",
                 "io.swagger..",
+                "org.slf4j..",
                 // spring
                 "org.springframework.http..",
                 "org.springframework.security..",
@@ -164,7 +165,7 @@ class ArchUnitTest {
     }
 
     @Nested
-    class Model {
+    class DtoEntity {
         @Test
         void dtoPackageShouldOnlyDependOnClassesThatResideInGivenPackages() {
             var initialPackages = Stream.of(
@@ -228,6 +229,7 @@ class ArchUnitTest {
         }
     }
 
+    // Service package
     @Test
     void servicePackageShouldOnlyDependOnClassesThatResideInGivenPackages() {
         var initialPackages = Stream.of(
@@ -255,6 +257,7 @@ class ArchUnitTest {
         rule.check(APPLICATION_CLASSES);
     }
 
+    // Repository package
     @Test
     void repoPackageShouldOnlyDependOnClassesThatResideInGivenPackages() {
         var initialPackages = Stream.of(
@@ -276,6 +279,7 @@ class ArchUnitTest {
         rule.check(APPLICATION_CLASSES);
     }
 
+    // Security package
     @Test
     void securityPackageShouldOnlyDependOnClassesThatResideInGivenPackages() {
         var initialPackages = Stream.of(
@@ -315,6 +319,7 @@ class ArchUnitTest {
         rule.check(APPLICATION_CLASSES);
     }
 
+    // LDAP package
     @Test
     void ldapPackageShouldOnlyDependOnClassesThatResideInGivenPackages() {
         var initialPackages = Stream.of(
@@ -342,6 +347,7 @@ class ArchUnitTest {
         rule.check(APPLICATION_CLASSES);
     }
 
+    // LDAP hook class
     @Test
     void importFromLdapRunnerShouldOnlyDependOnClassesThatResideInGivenPackages() {
         var allowedPackages = Stream.of(
