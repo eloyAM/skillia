@@ -21,7 +21,7 @@ services:
       - app-network
     command: [ "postgres", "-c", "log_connections=on", "-c",  "log_disconnections=on",  "-c",  "log_statement=all" ]
   openldap:
-    image: bitnami/openldap:2.6.6-debian-11-r59
+    image: bitnamilegacy/openldap:2.6.6-debian-11-r59
     ports:
       - "1389:1389"
     environment:

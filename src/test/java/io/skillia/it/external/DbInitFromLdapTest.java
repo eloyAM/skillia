@@ -5,6 +5,7 @@ import io.skillia.dto.main.PersonDto;
 import io.skillia.service.DepartmentService;
 import io.skillia.service.PersonService;
 import lombok.extern.slf4j.Slf4j;
+import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +23,6 @@ import org.testcontainers.utility.MountableFile;
 
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertAll;
-
 @Slf4j
 @EnabledIf("isDockerAvailable")
 @ActiveProfiles("default")   // Be careful to don't run it with the embedded postgres or LDAP to avoid conflicts
@@ -41,13 +39,13 @@ class DbInitFromLdapTest {
     @ServiceConnection
     private static final PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:16.1-alpine3.18");
     @Container
-    private static final GenericContainer<?> openLdapContainer = new GenericContainer<>("bitnami/openldap:2.6.6-debian-11-r59")
-            .withExposedPorts(LDAP_PORT)
-            .withCopyFileToContainer(MountableFile.forClasspathResource("/ldif/test-01.ldif"), "/ldifs/test-01.ldif")
-            .withEnv("LDAP_ADMIN_USERNAME", LDAP_ADMIN_SIMPLE_USERNAME)
-            .withEnv("LDAP_ADMIN_PASSWORD", LDAP_ADMIN_PWD)
-            .withEnv("LDAP_ROOT", LDAP_BASE)
-            .withEnv("LDAP_ADMIN_DN", LDAP_ADMIN_DN);
+    private static final GenericContainer<?> openLdapContainer = new GenericContainer<>("bitnamilegacy/openldap:2.6.6-debian-11-r59")
+        .withExposedPorts(LDAP_PORT)
+        .withCopyFileToContainer(MountableFile.forClasspathResource("/ldif/test-01.ldif"), "/ldifs/test-01.ldif")
+        .withEnv("LDAP_ADMIN_USERNAME", LDAP_ADMIN_SIMPLE_USERNAME)
+        .withEnv("LDAP_ADMIN_PASSWORD", LDAP_ADMIN_PWD)
+        .withEnv("LDAP_ROOT", LDAP_BASE)
+        .withEnv("LDAP_ADMIN_DN", LDAP_ADMIN_DN);
 
     @Autowired
     private PersonService personService;
@@ -75,34 +73,34 @@ class DbInitFromLdapTest {
     @Test
     void dbIsInitializedFromLdap() {
         final List<PersonDto> expectedPersonList = getExpectedPersonList();
-        assertAll(
-            () -> assertThat(personService.findAllPerson())
-                .containsExactlyInAnyOrderElementsOf(expectedPersonList),
-            () -> assertThat(departmentService.findAllDepartment())
+        SoftAssertions.assertSoftly(softly -> {
+            softly.assertThat(personService.findAllPerson())
+                .containsExactlyInAnyOrderElementsOf(expectedPersonList);
+            softly.assertThat(departmentService.findAllDepartment())
                 .extracting(DepartmentDto::getName)
                 .containsExactlyInAnyOrder(
                     "Human Resources",
                     "Innovation"
-                )
-        );
+                );
+        });
     }
 
     static List<PersonDto> getExpectedPersonList() {
         return List.of(
-                PersonDto.builder()
-                        .username("hugo.reyes")
-                        .fullName("Hugo Reyes Herrero")
-                        .email("hugo.reyes@example.org")
-                        .title("HR Manager")
-                        .department("Human Resources")
-                        .build(),
-                PersonDto.builder()
-                        .username("andrea.riquelme")
-                        .fullName("Andrea Riquelme Ruiz")
-                        .email("andrea.riquelme@example.org")
-                        .title("Software Engineer")
-                        .department("Innovation")
-                        .build()
+            PersonDto.builder()
+                .username("hugo.reyes")
+                .fullName("Hugo Reyes Herrero")
+                .email("hugo.reyes@example.org")
+                .title("HR Manager")
+                .department("Human Resources")
+                .build(),
+            PersonDto.builder()
+                .username("andrea.riquelme")
+                .fullName("Andrea Riquelme Ruiz")
+                .email("andrea.riquelme@example.org")
+                .title("Software Engineer")
+                .department("Innovation")
+                .build()
         );
     }
 }

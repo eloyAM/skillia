@@ -33,6 +33,7 @@
         <checker.version>3.42.0</checker.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <zonky-embedded-postgres-runner.version>2.1.0</zonky-embedded-postgres-runner.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <parent>
