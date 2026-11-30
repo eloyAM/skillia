@@ -6,8 +6,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInfo;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.openqa.selenium.*;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -24,6 +22,7 @@ import org.springframework.test.annotation.DirtiesContext;
 
 import java.util.List;
 
+import static java.time.Duration.ofMillis;
 import static java.time.Duration.ofSeconds;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.openqa.selenium.support.ui.ExpectedConditions.attributeToBe;
@@ -81,7 +80,7 @@ class ViewsTest {
     }
 
     @Test
-    void canLogIn() {
+    void canLogInAndLogOut() {
         // Access the login page (and wait for the content to be rendered)
         getAndWaitUntilTitleIs(loginUrl, "Login");
 
@@ -118,6 +117,22 @@ class ViewsTest {
             .getCookieNamed(LoginUtility.JWT_SIGNATURE_COOKIE_NAME);
         assertThat(jwtSignatureCookie.isHttpOnly()).isTrue();
         assertThat(jwtSignatureCookie.getValue()).matches("^[A-Za-z0-9_-]{2,}$");
+
+        // Step 2
+        // Logout
+
+        driver.findElement(By.cssSelector(".app-header #app-profile-element vaadin-menu-bar-button"))
+            .click();   // Click the profile button to make the logout one available
+        driver.findElement(By.id("app-logout-button"))
+            .click();
+
+        waitUntilTitleIs("Login");
+
+        // Expect the auth cookies to be cleaned
+        assertThat(driver.manage().getCookies())
+            .filteredOn(c -> c.getName().equals(LoginUtility.JWT_HEADER_AND_PAYLOAD_COOKIE_NAME)
+                || c.getName().equals(LoginUtility.JWT_SIGNATURE_COOKIE_NAME))
+            .isEmpty();
     }
 
     @Test
@@ -136,35 +151,6 @@ class ViewsTest {
         appHeader.findElements(By.tagName("vaadin-drawer-toggle"));
         appHeader.findElement(By.id("app-theme-switcher"));
         appHeader.findElement(By.id("app-profile-element"));
-    }
-
-    @Test
-    void canLogOut() {
-        LoginUtility.doLogin(driver, loginUrl);
-        getAndWaitUntilTitleIs(homeUrl, "Skillia");
-
-        // Precondition for later assertion
-        WebDriver.Options manage = driver.manage();
-        assertThat(manage.getCookieNamed(LoginUtility.JWT_HEADER_AND_PAYLOAD_COOKIE_NAME)
-            .getValue())
-            .isNotEmpty();
-        assertThat(manage.getCookieNamed(LoginUtility.JWT_SIGNATURE_COOKIE_NAME)
-            .getValue())
-            .isNotEmpty();
-
-        // Click the logout button
-        driver.findElement(By.cssSelector(".app-header #app-profile-element vaadin-menu-bar-button"))
-            .click();   // Click the profile button to make the logout one available
-        driver.findElement(By.id("app-logout-button"))
-            .click();
-
-        waitUntilTitleIs("Login");
-
-        // Expect the auth cookies to be cleaned
-        assertThat(driver.manage().getCookies())
-            .filteredOn(c -> c.getName().equals(LoginUtility.JWT_HEADER_AND_PAYLOAD_COOKIE_NAME)
-                || c.getName().equals(LoginUtility.JWT_SIGNATURE_COOKIE_NAME))
-            .isEmpty();
     }
 
     @Test
@@ -224,24 +210,31 @@ class ViewsTest {
         assertThat(driver.getCurrentUrl()).contains("/profile/" + MAIN_USERNAME);
     }
 
-    // Exclude links that are already checked by some other tests
-    @ParameterizedTest
-    @EnumSource(value = DrawerLink.class, names = {"MY_PROFILE", "SKILLS_MANAGEMENT"}, mode = EnumSource.Mode.EXCLUDE)
-    void canNavigateToDrawerLinks(DrawerLink drawerLink) {
+    @Test
+    void canNavigateToDrawerLinkSkillsMatrix() {
+        DrawerLink drawerLink = DrawerLink.SKILLS_MATRIX;
         LoginUtility.doLogin(driver, loginUrl);
         getAndWaitUntilTitleIs(homeUrl, "Skillia");
 
-        // Click the drawer link
-        WebElement drawerLinkElement = driver.findElement(By.id(drawerLink.htmlElementId));
-        drawerLinkElement.click();
+        navigateUsingDrawerLink(drawerLink);
 
-        // Wait for navigation to complete
-        new WebDriverWait(driver, ofSeconds(5), ofSeconds(1))
-            .withMessage("Expecting to get redirected to the correct view")
-            .until(d -> d.getCurrentUrl().contains(drawerLink.targetRoute));
+        // fill person-name-text-field
+        WebElement personNameTextField = driver.findElement(By.id("person-name-text-field"));
+        personNameTextField.click();
+        personNameTextField.sendKeys("somebody");
+        waitFor(1000); // Wait for filtering to complete
+        personNameTextField.getShadowRoot().findElement(By.className("vaadin-field-container"))
+            .findElement(By.id("clearButton")).click(); // Clear
+        waitFor(1000);
 
-        // Verify the URL
-        assertThat(driver.getCurrentUrl()).contains(drawerLink.targetRoute);
+        // fill skill-name-text-field
+        WebElement skillNameTextField = driver.findElement(By.id("skill-name-text-field"));
+        skillNameTextField.click();
+        skillNameTextField.sendKeys("someskill");
+        waitFor(1000);
+        skillNameTextField.getShadowRoot().findElement(By.className("vaadin-field-container"))
+            .findElement(By.id("clearButton")).click(); // Clear
+        waitFor(1000);
     }
 
     // As long as the tabs are not lazy-loaded,
@@ -252,10 +245,7 @@ class ViewsTest {
         getAndWaitUntilTitleIs(homeUrl, "Skillia");
 
         // Navigate to the Skills Management view
-        WebElement skillsManagementLink = driver.findElement(By.id(DrawerLink.SKILLS_MANAGEMENT.htmlElementId));
-        skillsManagementLink.click();
-        new WebDriverWait(driver, ofSeconds(5), ofSeconds(1))
-            .until(d -> d.getCurrentUrl().contains(DrawerLink.SKILLS_MANAGEMENT.targetRoute));
+        navigateUsingDrawerLink(DrawerLink.SKILLS_MANAGEMENT);
 
         // Locate the vaadin-tab elements
         List<WebElement> tabs = driver.findElements(By.cssSelector("vaadin-tabs vaadin-tab"));
@@ -292,6 +282,81 @@ class ViewsTest {
         }
     }
 
+    @Test
+    void canViewAllTabsInSkillsAssignment() {
+        LoginUtility.doLogin(driver, loginUrl);
+        getAndWaitUntilTitleIs(homeUrl, "Skillia");
+
+        // Navigate to the Skills Assignment view
+        navigateUsingDrawerLink(DrawerLink.SKILLS_ASSIGNMENT);
+
+        // Locate the vaadin-tab elements
+        List<WebElement> tabs = driver.findElements(By.cssSelector("vaadin-tabs vaadin-tab"));
+
+        // Verify that there are 2 tabs
+        assertThat(tabs).hasSize(2);
+
+        // Iterate through each tab and verify it can be selected
+        for (WebElement tab : tabs) {
+            // Click the tab
+            tab.click();
+            new WebDriverWait(driver, ofSeconds(2))
+                .until(attributeToBe(tab, "selected", "true"));
+
+            // Get the tab content
+            String tabId = tab.getAttribute("id");
+            WebElement tabContent = new WebDriverWait(driver, ofSeconds(2))
+                .until(d -> d.findElement(By.cssSelector(
+                    "vaadin-tabsheet vaadin-vertical-layout[tab='%s']".formatted(tabId))));
+            assertThat(tabContent.isDisplayed()).isTrue();
+
+            // Click the "Save" button
+            WebElement saveButton = tabContent.findElement(By.cssSelector("vaadin-button"));
+            saveButton.click();
+        }
+    }
+
+    @Test
+    void canViewAllTabsInDepartments() {
+        LoginUtility.doLogin(driver, loginUrl);
+        getAndWaitUntilTitleIs(homeUrl, "Skillia");
+
+        // Navigate to the Departments view
+        navigateUsingDrawerLink(DrawerLink.DEPARTMENTS);
+
+        // Locate the vaadin-tab elements
+        List<WebElement> tabs = driver.findElements(By.cssSelector("vaadin-tabs vaadin-tab"));
+
+        // Verify that there are 2 tabs
+        assertThat(tabs).hasSize(2);
+
+        // Iterate through each tab and verify it can be selected
+        for (WebElement tab : tabs) {
+            // Click the tab
+            tab.click();
+            new WebDriverWait(driver, ofSeconds(2))
+                .until(attributeToBe(tab, "selected", "true"));
+
+            if (tab.getText().equals("Members rating")) {
+                // Open dropdown
+                WebElement departmentDropdown = driver.findElement(By.cssSelector("vaadin-combo-box"));
+                departmentDropdown.click();
+                // Select first item
+                WebElement dropdownItem = new WebDriverWait(driver, ofSeconds(2))
+                    .until(d -> d.findElement(By.cssSelector("vaadin-combo-box-overlay vaadin-combo-box-scroller vaadin-combo-box-item")));
+                dropdownItem.click();
+            }
+
+            // Get the tab content
+            String contentElement = tab.getText().equals("Skill groups") ? "vaadin-grid" : "vaadin-vertical-layout";
+            String tabId = tab.getAttribute("id");
+            WebElement tabContent = new WebDriverWait(driver, ofSeconds(2))
+                .until(d -> d.findElement(By.cssSelector(
+                    "vaadin-tabsheet %s[tab='%s']".formatted(contentElement, tabId))));
+            assertThat(tabContent.isDisplayed()).isTrue();
+        }
+    }
+
     // Helpers
 
     private void waitUntilTitleIs(String title) {
@@ -312,6 +377,21 @@ class ViewsTest {
     private void clickSwitchTheme() {
         driver.findElement(By.id("app-theme-switcher"))
             .click();
+    }
+
+    private void navigateUsingDrawerLink(DrawerLink drawerLink) {
+        // Click the drawer link
+        WebElement drawerLinkElement = driver.findElement(By.id(drawerLink.htmlElementId));
+        drawerLinkElement.click();
+
+        // Wait for navigation to complete
+        new WebDriverWait(driver, ofSeconds(5), ofSeconds(1))
+            .withMessage("Expecting to get redirected to the correct view")
+            .until(d -> d.getCurrentUrl().contains(drawerLink.targetRoute));
+    }
+
+    private void waitFor(int millis) {
+        new WebDriverWait(driver, ofMillis(millis));
     }
 
     private enum ColorScheme {

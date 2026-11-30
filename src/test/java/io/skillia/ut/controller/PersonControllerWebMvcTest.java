@@ -1,4 +1,4 @@
-package io.skillia.it.controller;
+package io.skillia.ut.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.skillia.dto.main.PersonDto;

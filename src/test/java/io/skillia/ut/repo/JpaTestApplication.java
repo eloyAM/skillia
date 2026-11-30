@@ -1,4 +1,4 @@
-package io.skillia.it.repo;
+package io.skillia.ut.repo;
 
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;

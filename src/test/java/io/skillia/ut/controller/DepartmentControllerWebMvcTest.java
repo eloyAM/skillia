@@ -1,0 +1,71 @@
+package io.skillia.ut.controller;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.skillia.dto.main.DepartmentDto;
+import io.skillia.restcontroller.DepartmentController;
+import io.skillia.service.DepartmentService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(controllers = DepartmentController.class)
+class DepartmentControllerWebMvcTest {
+    @Autowired
+    private MockMvc mockMvc;
+    @MockBean
+    private DepartmentService departmentService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Test
+    @WithMockUser
+    void getAll() throws Exception {
+        when(departmentService.findAllDepartment()).thenReturn(List.of(
+            DepartmentDto.builder().name("dept1").build(),
+            DepartmentDto.builder().name("dept2").build()
+        ));
+
+        byte[] responseBytes = mockMvc.perform(get("/api/department")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$").isArray())
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andDo(print())
+            .andReturn().getResponse().getContentAsByteArray();
+        List<DepartmentDto> listValuesResponse = objectMapper
+            .readerForListOf(DepartmentDto.class).readValue(responseBytes);
+        assertThat(listValuesResponse).hasSize(2)
+            .extracting(DepartmentDto::getName)
+            .containsExactlyInAnyOrder("dept1", "dept2");
+    }
+
+    @Test
+    @WithMockUser
+    void getByName() throws Exception {
+        when(departmentService.findDepartmentByName("dept1"))
+            .thenReturn(Optional.of(DepartmentDto.builder().name("dept1").build()));
+
+        byte[] responseBytes = mockMvc.perform(get("/api/department/name/dept1")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andDo(print())
+            .andReturn().getResponse().getContentAsByteArray();
+        DepartmentDto response = objectMapper.readValue(responseBytes, DepartmentDto.class);
+        assertThat(response.getName()).isEqualTo("dept1");
+    }
+}

@@ -1,8 +1,10 @@
 package io.skillia.it.service;
 
 import io.skillia.dto.main.SkillTagDto;
+import io.skillia.it.testutils.CleanDbExtension;
 import io.skillia.service.SkillService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
 
+@ExtendWith(CleanDbExtension.class)
 @SpringBootTest
 class SkillTagServiceTest {
     @Autowired

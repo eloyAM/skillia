@@ -1,0 +1,84 @@
+package io.skillia.ut.controller;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.skillia.dto.main.SkillGroupDto;
+import io.skillia.restcontroller.SkillGroupController;
+import io.skillia.service.SkillService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(controllers = SkillGroupController.class)
+class SkillGroupControllerWebMvcTest {
+    @Autowired
+    private MockMvc mockMvc;
+    @MockBean
+    private SkillService skillService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Test
+    @WithMockUser
+    void getAll() throws Exception {
+        when(skillService.getAllGroups()).thenReturn(List.of(
+            SkillGroupDto.builder().name("g1").build(),
+            SkillGroupDto.builder().name("g2").build()
+        ));
+
+        byte[] responseBytes = mockMvc.perform(get("/api/skillGroup")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$").isArray())
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andDo(print())
+            .andReturn().getResponse().getContentAsByteArray();
+        List<SkillGroupDto> listValuesResponse = objectMapper
+            .readerForListOf(SkillGroupDto.class).readValue(responseBytes);
+        assertThat(listValuesResponse).hasSize(2)
+            .extracting(SkillGroupDto::getName)
+            .containsExactlyInAnyOrder("g1", "g2");
+    }
+
+    @Test
+    @WithMockUser()
+    void postCreate() throws Exception {
+        long id = 34L;
+        SkillGroupDto group1 = SkillGroupDto.builder().name("g1").id(id).build();
+        when(skillService.saveGroup(any(SkillGroupDto.class)))
+            .thenReturn(Optional.of(group1));
+
+        byte[] responseBytes = mockMvc.perform(post("/api/skillGroup")
+                .with(csrf())
+                .accept(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name" : "g1"}"""))
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Location", "/api/skillGroup/" + id))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$").isNotEmpty())
+            .andDo(print())
+            .andReturn().getResponse().getContentAsByteArray();
+
+        SkillGroupDto response = objectMapper.readValue(responseBytes, SkillGroupDto.class);
+        assertThat(response.getName()).isEqualTo("g1");
+        assertThat(response.getId()).isEqualTo(id);
+    }
+}

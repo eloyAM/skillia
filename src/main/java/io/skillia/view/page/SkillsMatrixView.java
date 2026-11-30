@@ -148,6 +148,7 @@ public class SkillsMatrixView extends VerticalLayout {
             filterManager.applyFilters();
         });
         skillSearchTextField.setTooltipText("Find people by skill name or level");
+        skillSearchTextField.setId("skill-name-text-field");
         return skillSearchTextField;
     }
 
@@ -157,6 +158,7 @@ public class SkillsMatrixView extends VerticalLayout {
             filterManager.applyFilters();
         });
         personSearchTextField.setTooltipText("Find people by name, username or email");
+        personSearchTextField.setId("person-name-text-field");
         return personSearchTextField;
     }
 

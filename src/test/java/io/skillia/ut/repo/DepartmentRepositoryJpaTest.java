@@ -1,4 +1,4 @@
-package io.skillia.it.repo;
+package io.skillia.ut.repo;
 
 import io.skillia.persistence.entity.Department;
 import io.skillia.persistence.entity.Skill;
@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import(JpaTestApplication.class)
-class DepartmentRepositoryTest {
+class DepartmentRepositoryJpaTest {
     @Autowired
     private DepartmentRepository departmentRepository;
     @Autowired
