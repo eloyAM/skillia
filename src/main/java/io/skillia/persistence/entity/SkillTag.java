@@ -13,7 +13,7 @@ import java.util.Objects;
 @Accessors(chain = true)
 @AllArgsConstructor
 @NoArgsConstructor(force = true)
-@Builder(toBuilder = true)
+@Builder
 @Entity
 @Table(name = "skill_tag")
 public class SkillTag {

@@ -17,7 +17,7 @@ import java.util.Set;
 @Accessors(chain = true)
 @AllArgsConstructor
 @NoArgsConstructor(force = true)
-@Builder(toBuilder = true)
+@Builder
 @Entity
 @Table(name = "skill")
 public class Skill {

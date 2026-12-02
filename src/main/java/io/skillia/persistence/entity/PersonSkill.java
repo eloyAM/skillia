@@ -21,7 +21,7 @@ import java.time.Instant;
 @Accessors(chain = true)
 @AllArgsConstructor
 @NoArgsConstructor(force = true)
-@Builder(toBuilder = true)
+@Builder
 @Entity
 @Table(name = "person_skill")
 @EntityListeners(AuditingEntityListener.class)

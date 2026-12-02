@@ -18,7 +18,7 @@ import java.io.Serializable;
 @NoArgsConstructor(force = true, access = AccessLevel.PRIVATE)
 @RequiredArgsConstructor
 @Accessors(chain = true)
-@Builder(toBuilder = true)
+@Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class PersonDto implements Serializable {
     @NonNull

@@ -15,7 +15,8 @@ import java.util.List;
  * DTO for {@link Department}
  */
 @Data
-@AllArgsConstructor @NoArgsConstructor(force = true)
+@AllArgsConstructor
+@NoArgsConstructor(force = true)
 @Builder
 public class DepartmentDto implements Serializable {
     private Long id;
