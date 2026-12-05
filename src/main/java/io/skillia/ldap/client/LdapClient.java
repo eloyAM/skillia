@@ -21,17 +21,17 @@ public class LdapClient {
 
 
     public List<PersonDto> findAllUsers() {
-        String base = ldapProperties.getUserSearchBase();
-        String filter = "(objectClass=" + ldapProperties.getUserObjectClass() + ")";
+        String base = ldapProperties.userSearchBase();
+        String filter = "(objectClass=" + ldapProperties.userObjectClass() + ")";
         return ldapTemplate.search(base, filter, new AbstractContextMapper<>() {
             @Override
             protected PersonDto doMapFromContext(DirContextOperations ctx) {
                 return PersonDto.builder()
-                    .username(ctx.getStringAttribute(ldapProperties.getUsernameAttribute()))
-                    .fullName(ctx.getStringAttribute(ldapProperties.getFullNameAttribute()))
+                    .username(ctx.getStringAttribute(ldapProperties.usernameAttribute()))
+                    .fullName(ctx.getStringAttribute(ldapProperties.fullNameAttribute()))
                     .email(ctx.getStringAttribute("mail"))
                     .title(ctx.getStringAttribute("title"))
-                    .department(ctx.getStringAttribute(ldapProperties.getDepartmentAttribute()))
+                    .department(ctx.getStringAttribute(ldapProperties.departmentAttribute()))
                     .build();
             }
         });

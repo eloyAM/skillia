@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,14 +18,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = SkillGroupController.class)
 class SkillGroupControllerWebMvcTest {
+
+    private static final String BASE_PATH = "/api/skillGroup";
+    private static final String BASE_SLASH =  BASE_PATH + "/";
+
     @Autowired
     private MockMvc mockMvc;
     @MockBean
@@ -41,10 +44,10 @@ class SkillGroupControllerWebMvcTest {
             SkillGroupDto.builder().name("g2").build()
         ));
 
-        byte[] responseBytes = mockMvc.perform(get("/api/skillGroup")
-                .accept(MediaType.APPLICATION_JSON))
+        byte[] responseBytes = mockMvc.perform(get(BASE_PATH)
+                .accept(APPLICATION_JSON))
             .andExpect(status().isOk())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
             .andExpect(jsonPath("$").isArray())
             .andExpect(jsonPath("$", hasSize(2)))
             .andDo(print())
@@ -57,22 +60,22 @@ class SkillGroupControllerWebMvcTest {
     }
 
     @Test
-    @WithMockUser()
+    @WithMockUser
     void postCreate() throws Exception {
         long id = 34L;
         SkillGroupDto group1 = SkillGroupDto.builder().name("g1").id(id).build();
         when(skillService.saveGroup(any(SkillGroupDto.class)))
             .thenReturn(Optional.of(group1));
 
-        byte[] responseBytes = mockMvc.perform(post("/api/skillGroup")
+        byte[] responseBytes = mockMvc.perform(post(BASE_PATH)
                 .with(csrf())
-                .accept(MediaType.APPLICATION_JSON)
-                .contentType(MediaType.APPLICATION_JSON)
+                .accept(APPLICATION_JSON)
+                .contentType(APPLICATION_JSON)
                 .content("""
                     {"name" : "g1"}"""))
             .andExpect(status().isCreated())
-            .andExpect(header().string("Location", "/api/skillGroup/" + id))
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(header().string("Location", BASE_SLASH + id))
+            .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
             .andExpect(jsonPath("$").isNotEmpty())
             .andDo(print())
             .andReturn().getResponse().getContentAsByteArray();
@@ -80,5 +83,16 @@ class SkillGroupControllerWebMvcTest {
         SkillGroupDto response = objectMapper.readValue(responseBytes, SkillGroupDto.class);
         assertThat(response.getName()).isEqualTo("g1");
         assertThat(response.getId()).isEqualTo(id);
+    }
+
+    @Test
+    @WithMockUser
+    void deleteById() throws Exception {
+        long id = 34L;
+        mockMvc.perform(delete(BASE_SLASH + id)
+                .with(csrf())
+                .accept(APPLICATION_JSON))
+            .andExpect(status().isNoContent())
+            .andDo(print());
     }
 }

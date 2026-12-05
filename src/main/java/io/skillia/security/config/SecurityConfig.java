@@ -115,16 +115,16 @@ public class SecurityConfig extends VaadinWebSecurity {
         //@formatter:off
         auth
                 .ldapAuthentication()
-                .userDnPatterns(ldapProperties.getUserDnPatterns())
-                .userSearchBase(ldapProperties.getUserSearchBase())
-                .userSearchFilter(ldapProperties.getUserLoginFilter())
-                .groupSearchBase(ldapProperties.getGroupSearchBase())
+                .userDnPatterns(ldapProperties.userDnPatterns())
+                .userSearchBase(ldapProperties.userSearchBase())
+                .userSearchFilter(ldapProperties.userLoginFilter())
+                .groupSearchBase(ldapProperties.groupSearchBase())
                 .groupSearchSubtree(false)
-                .groupSearchFilter(ldapProperties.getGroupSearchFilter())  // Filter to match which groups a user is member of
-                .groupRoleAttribute(ldapProperties.getGroupRoleAttribute())   // Group attribute that maps to a role name
+                .groupSearchFilter(ldapProperties.groupSearchFilter())  // Filter to match which groups a user is member of
+                .groupRoleAttribute(ldapProperties.groupRoleAttribute())   // Group attribute that maps to a role name
                 .contextSource(contextSource)
                 .passwordCompare()
-                .passwordAttribute(ldapProperties.getPasswordAttribute())
+                .passwordAttribute(ldapProperties.passwordAttribute())
                 .passwordEncoder(NoOpPasswordEncoder.getInstance())
         ;
         //@formatter:on

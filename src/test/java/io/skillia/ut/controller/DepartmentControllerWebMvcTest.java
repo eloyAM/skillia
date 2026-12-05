@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -18,6 +17,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -39,9 +39,9 @@ class DepartmentControllerWebMvcTest {
         ));
 
         byte[] responseBytes = mockMvc.perform(get("/api/department")
-                .accept(MediaType.APPLICATION_JSON))
+                .accept(APPLICATION_JSON))
             .andExpect(status().isOk())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
             .andExpect(jsonPath("$").isArray())
             .andExpect(jsonPath("$", hasSize(2)))
             .andDo(print())
@@ -60,12 +60,30 @@ class DepartmentControllerWebMvcTest {
             .thenReturn(Optional.of(DepartmentDto.builder().name("dept1").build()));
 
         byte[] responseBytes = mockMvc.perform(get("/api/department/name/dept1")
-                .accept(MediaType.APPLICATION_JSON))
+                .accept(APPLICATION_JSON))
             .andExpect(status().isOk())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
             .andDo(print())
             .andReturn().getResponse().getContentAsByteArray();
         DepartmentDto response = objectMapper.readValue(responseBytes, DepartmentDto.class);
         assertThat(response.getName()).isEqualTo("dept1");
+    }
+
+    @Test
+    @WithMockUser
+    void getById() throws Exception {
+        Long deptId = 37L;
+        DepartmentDto dept = DepartmentDto.builder().id(deptId).name("name for " + deptId).build();
+        when(departmentService.findDepartmentById(deptId)).thenReturn(Optional.of(dept));
+
+        byte[] responseBytes = mockMvc.perform(get("/api/department/" + deptId)
+                .accept(APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
+            .andDo(print())
+            .andReturn().getResponse().getContentAsByteArray();
+        DepartmentDto response = objectMapper.readValue(responseBytes, DepartmentDto.class);
+        assertThat(response.getId()).isEqualTo(deptId);
+        assertThat(response.getName()).isEqualTo("name for " + deptId);
     }
 }

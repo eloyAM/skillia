@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.DirtiesContext;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static java.time.Duration.ofMillis;
@@ -136,24 +137,6 @@ class ViewsTest {
     }
 
     @Test
-    void hasHeaderElements() {
-        LoginUtility.doLogin(driver, loginUrl);
-        getAndWaitUntilTitleIs(homeUrl, "Skillia");
-
-        WebElement appHeader = driver.findElement(By.className("app-header"));
-
-        // Check the app banner
-        assertThat(appHeader.findElement(By.tagName("h1")))
-            .extracting(WebElement::getText)
-            .isEqualTo("Skillia");
-
-        // Check that some elements are there
-        appHeader.findElements(By.tagName("vaadin-drawer-toggle"));
-        appHeader.findElement(By.id("app-theme-switcher"));
-        appHeader.findElement(By.id("app-profile-element"));
-    }
-
-    @Test
     void canSwitchBetweenDarkAndLightTheme() {
         LoginUtility.doLogin(driver, loginUrl);
         getAndWaitUntilTitleIs(homeUrl, "Skillia");
@@ -190,9 +173,21 @@ class ViewsTest {
     }
 
     @Test
-    void canNavigateToUserProfile() {
+    void hasHeaderAndCanNavigateToUserProfile() {
         LoginUtility.doLogin(driver, loginUrl);
         getAndWaitUntilTitleIs(homeUrl, "Skillia");
+
+        WebElement appHeader = driver.findElement(By.className("app-header"));
+
+        // Check the app banner
+        assertThat(appHeader.findElement(By.tagName("h1")))
+            .extracting(WebElement::getText)
+            .isEqualTo("Skillia");
+
+        // Check that some elements are there
+        appHeader.findElements(By.tagName("vaadin-drawer-toggle"));
+        appHeader.findElement(By.id("app-theme-switcher"));
+        appHeader.findElement(By.id("app-profile-element"));
 
         // Click the profile button to make the profile navigation available
         driver.findElement(By.cssSelector(".app-header #app-profile-element vaadin-menu-bar-button"))
@@ -235,6 +230,10 @@ class ViewsTest {
         skillNameTextField.getShadowRoot().findElement(By.className("vaadin-field-container"))
             .findElement(By.id("clearButton")).click(); // Clear
         waitFor(1000);
+
+        // Navigate to someone else's profile by directly accessing the URL
+        String otherUsername = "jacob.smith";
+        getAndWaitUntilTitleIs(homeUrl + "profile/" + otherUsername, "Profile");
     }
 
     // As long as the tabs are not lazy-loaded,
@@ -253,8 +252,49 @@ class ViewsTest {
         // Verify that there are three tabs
         assertThat(tabs).hasSize(3);
 
-        // Iterate through each tab and verify it can be selected
+        // Check "edit" and "delete" buttons dialogs (no real actions)
         for (WebElement tab : tabs) {
+            logger.info("Clicking tab {}", tab.getText());
+            // Click the tab
+            tab.click();
+            new WebDriverWait(driver, ofSeconds(2))
+                .until(attributeToBe(tab, "selected", "true"));
+
+            // Get the tab content
+            String tabId = tab.getAttribute("id");
+            WebElement tabContent = new WebDriverWait(driver, ofSeconds(2))
+                .until(d -> d.findElement(By.cssSelector(
+                    "vaadin-tabsheet vaadin-vertical-layout[tab='%s']".formatted(tabId))));
+            assertThat(tabContent.isDisplayed()).isTrue();
+
+            // Edit button -> dialog opens, close manually
+            WebElement editButton = tabContent.findElement(By.cssSelector("vaadin-icon[icon='vaadin:edit']"));
+            editButton.click();
+            WebElement dialog = new WebDriverWait(driver, ofSeconds(2))
+                .until(d -> d.findElement(By.tagName("vaadin-dialog-overlay")));
+            assertThat(dialog.isDisplayed()).isTrue();
+            WebElement editCancelButton = dialog.findElement(By.tagName("vaadin-button"));
+            editCancelButton.click();
+            new WebDriverWait(driver, ofSeconds(2))
+                .until(ExpectedConditions.invisibilityOf(dialog));
+
+            // Delete button -> dialog opens, close manually
+            WebElement deleteButton = tabContent.findElement(By.cssSelector("vaadin-icon[icon='vaadin:trash']"));
+            deleteButton.click();
+            WebElement deleteDialog = new WebDriverWait(driver, ofSeconds(2))
+                .until(d -> d.findElement(By.tagName("vaadin-confirm-dialog-overlay")));
+            assertThat(deleteDialog.isDisplayed()).isTrue();
+            WebElement deleteCancelButton = deleteDialog.findElement(By.tagName("vaadin-button"));
+            deleteCancelButton.click();
+            new WebDriverWait(driver, ofSeconds(8))
+                .until(ExpectedConditions.invisibilityOf(deleteDialog));
+        }
+
+        // Create new object
+        ArrayList<WebElement> tabsReversed = new ArrayList<>();
+        tabs.forEach(tab -> tabsReversed.add(0, tab));
+        for (WebElement tab : tabsReversed) {
+            logger.info("Clicking tab {}", tab.getText());
             // Click the tab
             tab.click();
             new WebDriverWait(driver, ofSeconds(2))
@@ -274,10 +314,13 @@ class ViewsTest {
                 .until(d -> d.findElement(By.tagName("vaadin-dialog-overlay")));
             assertThat(dialog.isDisplayed()).isTrue();
 
-            // Close the dialog
-            WebElement closeButton = dialog.findElement(By.className("cancel-button"));
-            closeButton.click();
-            new WebDriverWait(driver, ofSeconds(2))
+            // Fill some random data and click "Save" button
+            WebElement mainTextField = dialog.findElement(By.tagName("vaadin-text-field"));
+            mainTextField.click();
+            mainTextField.sendKeys("Rnd " + System.currentTimeMillis());
+            WebElement saveButton = dialog.findElement(By.cssSelector("vaadin-button[theme~='primary']"));
+            saveButton.click(); // Dialog automatically closed
+            new WebDriverWait(driver, ofSeconds(10))
                 .until(ExpectedConditions.invisibilityOf(dialog));
         }
     }

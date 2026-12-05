@@ -5,7 +5,6 @@ import io.skillia.dto.main.*;
 import io.skillia.mapper.IDtoEntityMapper;
 import io.skillia.mapper.IDtoEntityMapperImpl;
 import io.skillia.persistence.entity.*;
-import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -31,18 +30,6 @@ class IDtoEntityMapperTest {
         //
         // toSkillTagDto
         //
-
-        @Test
-        void testSkillTag_NoFields_Builder() {
-            // Given
-            SkillTag.SkillTagBuilder skillTag = SkillTag.builder();
-            // When
-            ThrowableAssert.ThrowingCallable action = skillTag::build;
-            // Then
-            assertThatThrownBy(action)
-                .isInstanceOf(NullPointerException.class)
-                .hasMessage(nullFieldMessage("name"));
-        }
 
         @Test
         void testSkillTagToSkillTagDto_NoFields_Constructor() {
@@ -458,8 +445,8 @@ class IDtoEntityMapperTest {
             skill.setName("Some name");
             skill.setDescription("Some desc");
             skill.setTags(Set.of(
-                SkillTag.builder().id(1L).name("Some tag").build(),
-                SkillTag.builder().id(2L).name("Some tag 2").build()
+                new SkillTag(1L, "Some tag"),
+                new SkillTag(2L, "Some tag 2")
             ));
 
             // When

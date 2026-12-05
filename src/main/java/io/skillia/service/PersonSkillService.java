@@ -94,7 +94,7 @@ public class PersonSkillService {
     public Map<Long, StatValue> getAllStats() {
         var listStats = personSkillRepo.calculateAllStatValue();
         return listStats.stream().collect(Collectors.toMap(
-            SkillStatValue::getSkillId, SkillStatValue::getStatValue)
+            SkillStatValue::skillId, SkillStatValue::statValue)
         );
     }
 

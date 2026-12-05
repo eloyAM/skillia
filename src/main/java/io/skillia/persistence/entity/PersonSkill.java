@@ -21,7 +21,6 @@ import java.time.Instant;
 @Accessors(chain = true)
 @AllArgsConstructor
 @NoArgsConstructor(force = true)
-@Builder
 @Entity
 @Table(name = "person_skill")
 @EntityListeners(AuditingEntityListener.class)
@@ -76,7 +75,6 @@ public class PersonSkill {
     @Setter
     @AllArgsConstructor
     @NoArgsConstructor(force = true)
-    @Builder
     @Embeddable
     public static class Id implements Serializable {
         @NonNull

@@ -2,18 +2,17 @@ package io.skillia.persistence.entity;
 
 import jakarta.annotation.Nonnull;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.Accessors;
-import org.hibernate.proxy.HibernateProxy;
-
-import java.util.Objects;
 
 @Getter
 @Setter
 @Accessors(chain = true)
 @AllArgsConstructor
 @NoArgsConstructor(force = true)
-@Builder
 @Entity
 @Table(name = "skill_tag")
 public class SkillTag {
@@ -26,22 +25,4 @@ public class SkillTag {
     @Nonnull
     @Column(name = "name", unique = true, nullable = false, length = 70)
     private String name;
-
-    @Override
-    public final boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null) return false;
-        Class<?> oEffectiveClass = o instanceof HibernateProxy hibernateProxy ? hibernateProxy.getHibernateLazyInitializer().getPersistentClass() : o.getClass();
-        Class<?> thisEffectiveClass = this instanceof HibernateProxy hibernateProxy ? hibernateProxy.getHibernateLazyInitializer().getPersistentClass() : this.getClass();
-        if (thisEffectiveClass != oEffectiveClass) return false;
-        SkillTag skillTag = (SkillTag) o;
-        return getId() != null && Objects.equals(getId(), skillTag.getId());
-    }
-
-    @Override
-    public final int hashCode() {
-        return this instanceof HibernateProxy proxy
-            ? proxy.getHibernateLazyInitializer().getPersistentClass().hashCode()
-            : getClass().hashCode();
-    }
 }

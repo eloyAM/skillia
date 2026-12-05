@@ -13,7 +13,6 @@ import java.util.Collection;
 @RequiredArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-@Builder
 @Entity
 @Table(name = "person", indexes = {
     @Index(name = "IDX__person_department", columnList = Person.COLUMN_DEPARTMENT)

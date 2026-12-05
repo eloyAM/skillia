@@ -3,7 +3,10 @@ package io.skillia.persistence.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -17,7 +20,6 @@ import java.util.Set;
 @Accessors(chain = true)
 @AllArgsConstructor
 @NoArgsConstructor(force = true)
-@Builder
 @Entity
 @Table(name = "skill")
 public class Skill {
@@ -48,7 +50,6 @@ public class Skill {
         inverseJoinColumns = @JoinColumn(name = "tag_id", foreignKey = @ForeignKey(name = "FK__skill_tagging__tag")),
         indexes = @Index(name = "IDX__skill_tagging__skill_id", columnList = "skill_id")
     )
-    @Builder.Default
     private Set<SkillTag> tags = new LinkedHashSet<>();
 
     public Skill(@NonNull Long id) {

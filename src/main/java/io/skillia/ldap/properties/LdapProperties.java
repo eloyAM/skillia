@@ -2,37 +2,33 @@ package io.skillia.ldap.properties;
 
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
-@Component
 @ConfigurationProperties(prefix = "ldap")
 @Validated
-@lombok.Data
-@lombok.NoArgsConstructor
-public class LdapProperties {
+public record LdapProperties(
     // Main attributes
     @NotBlank
-    private String passwordAttribute;
+    String passwordAttribute,
     @NotBlank
-    private String usernameAttribute;
+    String usernameAttribute,
     @NotBlank
-    private String departmentAttribute;
+    String departmentAttribute,
     @NotBlank
-    private String fullNameAttribute;
+    String fullNameAttribute,
     // User & group/roles search settings
     @NotBlank
-    private String userObjectClass;
+    String userObjectClass,
     @NotBlank
-    private String userDnPatterns;
+    String userDnPatterns,
     @NotBlank
-    private String userSearchBase;
+    String userSearchBase,
     @NotBlank
-    private String userLoginFilter;
+    String userLoginFilter,
     @NotBlank
-    private String groupSearchBase;
+    String groupSearchBase,
     @NotBlank
-    private String groupSearchFilter;
+    String groupSearchFilter,
     @NotBlank
-    private String groupRoleAttribute;
+    String groupRoleAttribute) {
 }

@@ -36,10 +36,10 @@ public class AcquiredSkillsChart extends VerticalLayout {
             setJsonValue(labelsJsonArray, i, as.getSkill().getName());
             setJsonValue(valuesJsonArray, i, as.getLevel());
             Optional<StatValue> statValueOpt = Optional.ofNullable(skillStats.get(as.getSkill().getId()));
-            setJsonValue(minValuesJsonArray, i, statValueOpt.map(StatValue::getMin).orElse(null));
-            setJsonValue(avgValuesJsonArray, i, statValueOpt.map(StatValue::getAverage).orElse(null));
-            setJsonValue(maxValuesJsonArray, i, statValueOpt.map(StatValue::getMax).orElse(null));
-            setJsonValue(countValuesJsonArray, i, statValueOpt.map(StatValue::getCount).orElse(null));
+            setJsonValue(minValuesJsonArray, i, statValueOpt.map(StatValue::min).orElse(null));
+            setJsonValue(avgValuesJsonArray, i, statValueOpt.map(StatValue::average).orElse(null));
+            setJsonValue(maxValuesJsonArray, i, statValueOpt.map(StatValue::max).orElse(null));
+            setJsonValue(countValuesJsonArray, i, statValueOpt.map(StatValue::count).orElse(null));
             i++;
         }
 
