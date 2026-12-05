@@ -107,6 +107,7 @@ class ArchUnitTest {
                 "jakarta..",
                 "elemental.json..",
                 "org.apache.commons.lang3..",
+                "lombok", // @lombok.Generated
                 // vaadin
                 "com.vaadin.flow..",
                 "com.vaadin.componentfactory..",
@@ -171,7 +172,8 @@ class ArchUnitTest {
             var initialPackages = Stream.of(
                 "java..",
                 "jakarta.validation.constraints..",
-                "com.fasterxml.jackson.annotation.."
+                "com.fasterxml.jackson.annotation..",
+                "lombok" // @lombok.Generated
                 // no spring dependencies
                 // no application dependencies
             );
@@ -188,6 +190,7 @@ class ArchUnitTest {
         void entityPackageShouldOnlyDependOnClassesThatResideInGivenPackages() {
             var initialPackages = Stream.of(
                 "java..",
+                "lombok", // @lombok.Generated
                 // jakarta
                 "jakarta.validation.constraints..",
                 "jakarta.annotation..",

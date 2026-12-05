@@ -1,9 +1,9 @@
 package io.skillia.security;
 
-import lombok.experimental.UtilityClass;
-
-@UtilityClass
 public class SecConstants {
+    private SecConstants() {
+    }
+
     public static final String HR = "HR";
     public static final String ROLE_HR = "ROLE_HR";
 }

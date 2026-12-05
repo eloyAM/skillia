@@ -5,8 +5,9 @@ import io.skillia.dto.main.PersonDto;
 import io.skillia.ldap.client.LdapClient;
 import io.skillia.service.DepartmentService;
 import io.skillia.service.PersonService;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,9 +16,10 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-@Slf4j
 @Service
 public class LdapSynchronizationService {
+
+    private static final Logger log = LoggerFactory.getLogger(LdapSynchronizationService.class);
 
     private final LdapClient ldapClient;
     private final PersonService personService;
