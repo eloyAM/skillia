@@ -1,4 +1,4 @@
-package io.skillia.view.components.skillmgmt;
+package io.skillia.view.components.skillmgmt.skill;
 
 import com.vaadin.componentfactory.Popup;
 import com.vaadin.flow.component.Component;
@@ -35,14 +35,8 @@ import io.skillia.service.SkillService;
 import io.skillia.view.utils.LumoVars;
 import io.skillia.view.utils.ValidationConstraints;
 import io.skillia.view.utils.ViewUtils;
-import lombok.Setter;
-import org.apache.commons.lang3.StringUtils;
 
-import java.util.Comparator;
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Stream;
 
 import static com.vaadin.flow.component.notification.NotificationVariant.*;
 import static io.skillia.view.utils.ViewUtils.notificationTopCenter;
@@ -50,7 +44,7 @@ import static io.skillia.view.utils.ViewUtils.notificationTopCenter;
 @CssImport("./styles/responsive-action-buttons.css")
 public class SkillsViewTab extends VerticalLayout {
 
-    private static final String GRID_NAME_COLUMN_NAME = "name";
+    static final String GRID_NAME_COLUMN_NAME = "name";
 
     private final SkillService skillService;
 
@@ -335,85 +329,6 @@ public class SkillsViewTab extends VerticalLayout {
         });
         confirmDialog.setCancelable(true);
         return confirmDialog;
-    }
-
-    @Setter
-    private static class SkillDtoFilter {
-        private String text;    // Name or description
-        private Set<SkillTagDto> tags;
-
-        private boolean test(SkillDto skillDto) {
-            return (matches(skillDto.getName(), text) || matches(skillDto.getDescription(), text))
-                && containsAllSelectedTags(skillDto);
-        }
-
-        private boolean containsAllSelectedTags(SkillDto skillDto) {
-            return tags == null
-                || (skillDto.getTags() != null && skillDto.getTags().containsAll(tags));
-        }
-
-        private static boolean matches(String value, String searchTerm) {
-            return StringUtils.isBlank(searchTerm)
-                || (value != null && value.toLowerCase().contains(searchTerm.toLowerCase()));
-        }
-    }
-
-    private static class SkillDtoDataProvider extends AbstractBackEndDataProvider<SkillDto, SkillDtoFilter> {
-        private final SkillService skillService;
-
-        private SkillDtoDataProvider(SkillService skillService) {
-            this.skillService = skillService;
-        }
-
-        @Override
-        protected Stream<SkillDto> fetchFromBackEnd(Query<SkillDto, SkillDtoFilter> query) {
-            Stream<SkillDto> stream = skillService.getAllSkill().stream();
-
-            // Filtering
-            if (query.getFilter().isPresent()) {
-                stream = stream.filter(
-                    skill -> query.getFilter().get()
-                        .test(skill)
-                );
-            }
-
-            // Sorting
-            if (!query.getSortOrders().isEmpty()) {
-                stream = stream.sorted(
-                    sortComparator(query.getSortOrders())
-                );
-            }
-
-            // Pagination
-            return stream
-                .skip(query.getOffset())
-                .limit(query.getLimit());
-        }
-
-        @Override
-        protected int sizeInBackEnd(Query<SkillDto, SkillDtoFilter> query) {
-            return (int) fetchFromBackEnd(query).count();
-        }
-
-        private static Comparator<SkillDto> sortComparator(List<QuerySortOrder> sortOrders) {
-            return sortOrders.stream()
-                .map(sortOrder -> {
-                    Comparator<SkillDto> comparator = skillFieldComparator(sortOrder.getSorted());
-                    if (sortOrder.getDirection() == SortDirection.DESCENDING) {
-                        comparator = comparator.reversed();
-                    }
-                    return comparator;
-                })
-                .reduce(Comparator::thenComparing)
-                .orElse((p1, p2) -> 0);
-        }
-
-        private static Comparator<SkillDto> skillFieldComparator(String sorted) {
-            if (sorted.equals(GRID_NAME_COLUMN_NAME)) {
-                return Comparator.comparing(SkillDto::getName);
-            }
-            return (p1, p2) -> 0;
-        }
     }
 
     private void refreshTagSelectorItems() {

@@ -1,4 +1,4 @@
-package io.skillia.view.components.skillmgmt;
+package io.skillia.view.components.skillmgmt.group;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -27,7 +27,6 @@ import io.skillia.dto.main.SkillGroupDto;
 import io.skillia.service.SkillService;
 import io.skillia.view.utils.ValidationConstraints;
 import io.skillia.view.utils.ViewUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.*;
@@ -242,43 +241,4 @@ public class SkillGroupsTab extends VerticalLayout {
         confirmDialog.open();
     }
 
-    // Grid filter
-
-    private static class SkillGroupFilter {
-        private final GridListDataView<SkillGroupDto> dataView;
-        private String skillName;
-        private String groupNameOrDescription;
-
-        public SkillGroupFilter(GridListDataView<SkillGroupDto> dataView) {
-            this.dataView = dataView;
-            this.dataView.addFilter(this::test);
-        }
-
-        public void setSkillName(String skillName) {
-            this.skillName = skillName;
-            dataView.refreshAll();
-        }
-
-        public void setGroupNameOrDescription(String searchTerm) {
-            this.groupNameOrDescription = searchTerm;
-            dataView.refreshAll();
-        }
-
-        private boolean test(SkillGroupDto group) {
-            return (matches(group.getName(), groupNameOrDescription)
-                || matches(group.getDescription(), groupNameOrDescription)
-            ) && matchesGroupSkills(group);
-        }
-
-        private boolean matchesGroupSkills(SkillGroupDto group) {
-            return StringUtils.isBlank(skillName)
-                || group.getSkills().stream().anyMatch(skill -> matches(skill.getName(), skillName));
-        }
-
-        private static boolean matches(String value, String searchTerm) {
-            return StringUtils.isBlank(searchTerm)
-                || (value != null && value.toLowerCase().contains(searchTerm.toLowerCase()));
-        }
-
-    }
 }

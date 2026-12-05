@@ -62,7 +62,7 @@ public interface IDtoEntityMapper {
         // Map to List<PersonWithSkillsDto>
         return skillsByPerson.entrySet().stream()
             .map(entry -> toPersonWithSkillsDto(entry.getKey(), entry.getValue()))
-            .collect(Collectors.toList());
+            .toList();
     }
 
     PersonSkill.Id toPersonSkillId(PersonSkillIdDto personSkillIdDto);

@@ -6,7 +6,7 @@ import io.skillia.dto.main.SkillGroupDto;
 
 // Wrapper for the tree grid data
 // Flattened representation of a "Person" being related to multiple "SkillGroup", each one with multiple "Skill"
-public record DepartmentSkillRowData(
+record DepartmentSkillRowData(
     // If Person + SkillGroup + Skill presents -> we are referring to a skill from a skill group related to the person
     PersonDto person,
     SkillGroupDto skillGroup,
