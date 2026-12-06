@@ -42,9 +42,7 @@ public class SkillTagController {
     @Operation(description = "Get a skill tag by ID")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Successfully retrieved the skill tag"),
-        @ApiResponse(responseCode = "404", description = "Element not found",
-            content = @Content(schema = @Schema(implementation = ProblemDetail.class))
-        )
+        @ApiResponse(responseCode = "404", ref = "NotFoundProblem")
     })
     @GetMapping("/{id}")
     public ResponseEntity<SkillTagDto> getSkillTagById(@PathVariable Long id) {
@@ -84,14 +82,19 @@ public class SkillTagController {
         @ApiResponse(responseCode = "400", description = "Invalid request body",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class))
         ),
+        @ApiResponse(responseCode = "404", ref = "NotFoundProblem"),
         @ApiResponse(responseCode = "409", description = "An element with the same name exists already",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class))
         )
     })
     @PutMapping("/{id}")
     public ResponseEntity<SkillTagDto> updateSkillTag(@PathVariable Long id, @RequestBody SkillTagBody skillTagBody) {
-        SkillTagDto skillTagDto = new SkillTagDto(id, skillTagBody.name);
-        return skillService.saveSkillTag(skillTagDto)
+        SkillTagDto skillTagDto = skillService.getSkillTagById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "No element found for the given ID")
+            );
+        skillTagDto.setName(skillTagBody.name);
+        return skillService.updateSkillTag(skillTagBody.name, id)
             .map(ResponseEntity::ok)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
                 "An element with the same name exists already")

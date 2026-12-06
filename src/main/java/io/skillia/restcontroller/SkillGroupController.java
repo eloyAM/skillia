@@ -74,7 +74,7 @@ public class SkillGroupController {
     @PutMapping("/{id}")
     public ResponseEntity<SkillGroupDto> updateSkillGroup(@PathVariable Long id, @RequestBody SkillGroupDto skillGroupDto) {
         skillGroupDto.setId(id);
-        if (skillService.getSkillById(id).isEmpty()) {
+        if (skillService.getGroupById(id).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No element found for the given ID");
         }
 

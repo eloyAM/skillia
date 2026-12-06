@@ -23,11 +23,9 @@ import org.springframework.test.annotation.DirtiesContext;
 import java.util.ArrayList;
 import java.util.List;
 
-import static java.time.Duration.ofMillis;
 import static java.time.Duration.ofSeconds;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.openqa.selenium.support.ui.ExpectedConditions.attributeToBe;
-import static org.openqa.selenium.support.ui.ExpectedConditions.titleIs;
+import static org.openqa.selenium.support.ui.ExpectedConditions.*;
 
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 // Reset the context before running the tests - sometimes the authentication context was not correctly initialized
@@ -38,6 +36,7 @@ class ViewsTest {
     private final WebDriver driver;
     private final String loginUrl;
     private final String homeUrl;
+    private final String baseUrl;
 
     @Autowired
     public ViewsTest(
@@ -46,7 +45,7 @@ class ViewsTest {
         @Value("${webdriver.chrome.binary}") String chromeBinary
     ) {
         assertThat(localServerPort).isNotZero();
-        String baseUrl = "http://localhost:" + localServerPort;
+        this.baseUrl = "http://localhost:" + localServerPort;
         this.loginUrl = baseUrl + "/login";
         this.homeUrl = baseUrl + "/";
         logger.info("Using baseUrl '{}'", baseUrl);
@@ -77,7 +76,7 @@ class ViewsTest {
     @AfterEach
     void tearDown() {
         if (driver != null)
-            driver.close();
+            driver.quit();
     }
 
     @Test
@@ -231,9 +230,13 @@ class ViewsTest {
             .findElement(By.id("clearButton")).click(); // Clear
         waitFor(1000);
 
-        // Navigate to someone else's profile by directly accessing the URL
-        String otherUsername = "jacob.smith";
-        getAndWaitUntilTitleIs(homeUrl + "profile/" + otherUsername, "Profile");
+        // Navigate to some profile by clicking the person name link
+        WebElement firstPersonProfileLink = findFirstPersonProfileLink();
+        String href = firstPersonProfileLink.getAttribute("href");
+        assertThat(href).contains("profile/");
+        logger.info("Found person link with text: \"{}\" and href: {}", firstPersonProfileLink.getText(), href);
+        firstPersonProfileLink.click();
+        waitUntilTitleIs("Profile");
     }
 
     // As long as the tabs are not lazy-loaded,
@@ -340,7 +343,10 @@ class ViewsTest {
         assertThat(tabs).hasSize(2);
 
         // Iterate through each tab and verify it can be selected
-        for (WebElement tab : tabs) {
+        List<WebElement> orderedTabs = new ArrayList<>();
+        tabs.forEach(tab -> orderedTabs.add(0, tab));
+        for (WebElement tab : orderedTabs) {
+            logger.info("Clicking tab {}", tab.getText());
             // Click the tab
             tab.click();
             new WebDriverWait(driver, ofSeconds(2))
@@ -352,6 +358,38 @@ class ViewsTest {
                 .until(d -> d.findElement(By.cssSelector(
                     "vaadin-tabsheet vaadin-vertical-layout[tab='%s']".formatted(tabId))));
             assertThat(tabContent.isDisplayed()).isTrue();
+
+            if (tab.getText().equals("By skill")) {
+                // Open skill dropdown
+                driver.findElement(By
+                        .cssSelector("vaadin-combo-box[placeholder='Select a skill']"))
+                    .click();
+                // Select first item
+                new WebDriverWait(driver, ofSeconds(2))
+                    .until(d -> elementToBeClickable(By
+                        .cssSelector("vaadin-combo-box-overlay vaadin-combo-box-item"))
+                        .apply(driver))
+                    .click();
+
+                // Open people dropdown
+                WebElement multiSelectPeople = driver.findElement(By
+                    .cssSelector("vaadin-multi-select-combo-box[placeholder='Select people']"));
+                multiSelectPeople.click();
+                // Select first item
+                new WebDriverWait(driver, ofSeconds(2))
+                    .until(d -> elementToBeClickable(By
+                        .cssSelector("vaadin-multi-select-combo-box-overlay vaadin-multi-select-combo-box-item"))
+                        .apply(driver))
+                    .click();
+                // Close the dropdown
+                multiSelectPeople.getShadowRoot().findElement(By.cssSelector("#toggleButton"))
+                    .click();
+            }
+
+            // Select level
+            new WebDriverWait(driver, ofSeconds(2))
+                .until(elementToBeClickable(tabContent.findElement(By.cssSelector("vaadin-radio-button"))))
+                .click();
 
             // Click the "Save" button
             WebElement saveButton = tabContent.findElement(By.cssSelector("vaadin-button"));
@@ -386,7 +424,9 @@ class ViewsTest {
                 departmentDropdown.click();
                 // Select first item
                 WebElement dropdownItem = new WebDriverWait(driver, ofSeconds(2))
-                    .until(d -> d.findElement(By.cssSelector("vaadin-combo-box-overlay vaadin-combo-box-scroller vaadin-combo-box-item")));
+                    .until(d -> elementToBeClickable(By
+                        .cssSelector("vaadin-combo-box-overlay vaadin-combo-box-scroller vaadin-combo-box-item"))
+                        .apply(driver));
                 dropdownItem.click();
             }
 
@@ -397,6 +437,30 @@ class ViewsTest {
                 .until(d -> d.findElement(By.cssSelector(
                     "vaadin-tabsheet %s[tab='%s']".formatted(contentElement, tabId))));
             assertThat(tabContent.isDisplayed()).isTrue();
+        }
+    }
+
+    @Test
+    void regularUserCannotAccessPrivilegedViews() {
+        // Login as a regular user
+        LoginUtility.doLogin(driver, loginUrl, "jacob.smith", "1234");
+
+        // Fewer links on the drawer
+        List<WebElement> drawerLinks = driver.findElements(By
+            .cssSelector("vaadin-vertical-layout[slot='drawer'] a[router-link]"));
+        assertThat(drawerLinks).hasSize(2);
+        assertThat(drawerLinks).extracting(WebElement::getText)
+            .containsExactlyInAnyOrder("My profile", "Skills Matrix");
+
+        // Try to navigate to a privileged view
+        for (DrawerLink viewLink : List.of(DrawerLink.SKILLS_ASSIGNMENT, DrawerLink.SKILLS_MANAGEMENT, DrawerLink.DEPARTMENTS)) {
+            driver.get(baseUrl + viewLink.targetRoute);
+            new WebDriverWait(driver, ofSeconds(5), ofSeconds(1))
+                .until(d -> d.getCurrentUrl().contains(viewLink.targetRoute));
+
+            WebElement accessDeniedMessage = driver.findElement(By
+                .cssSelector("vaadin-vertical-layout.access-denied-container h1"));
+            assertThat(accessDeniedMessage.getText()).isEqualTo("Access denied");
         }
     }
 
@@ -433,8 +497,28 @@ class ViewsTest {
             .until(d -> d.getCurrentUrl().contains(drawerLink.targetRoute));
     }
 
-    private void waitFor(int millis) {
-        new WebDriverWait(driver, ofMillis(millis));
+    private WebElement findFirstPersonProfileLink() {
+        return new WebDriverWait(driver, ofSeconds(5))
+            .until(d -> {
+                try {
+                    WebElement link = d.findElement(By.cssSelector("vaadin-grid vaadin-grid-cell-content a[router-link]"));
+                    if (!link.isDisplayed() || !link.isEnabled()) {
+                        return null;
+                    }
+                    return link;
+                } catch (StaleElementReferenceException | ElementNotInteractableException e) {
+                    return null;
+                }
+            });
+    }
+
+    private static void waitFor(int millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError("Interrupted while waiting for UI updates", e);
+        }
     }
 
     private enum ColorScheme {

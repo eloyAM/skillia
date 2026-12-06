@@ -22,7 +22,7 @@ public class LoginUtility {
     public static void doLogin(WebDriver driver, String loginUrl, String username, String password) {
         // Access and wait for the page to load
         driver.get(loginUrl);
-        new WebDriverWait(driver, Duration.ofSeconds(5), Duration.ofSeconds(1))
+        new WebDriverWait(driver, Duration.ofSeconds(10), Duration.ofSeconds(1))
                 .until(ExpectedConditions.titleIs("Login"));
 
         // Get the login form elements

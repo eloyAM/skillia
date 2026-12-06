@@ -4,13 +4,17 @@ import io.skillia.dto.main.DepartmentDto;
 import io.skillia.dto.main.SkillGroupDto;
 import io.skillia.service.DepartmentService;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
 @Tag(name = "Department")
+@Validated
 @RestController
 @RequestMapping("/api/department")
 public class DepartmentController {
@@ -39,7 +43,7 @@ public class DepartmentController {
     }
 
     @PutMapping("/{id}/skillGroups")
-    public DepartmentDto updateDepartmentSkillGroups(@PathVariable Long id, @RequestBody List<Long> skillGroupIds) {
+    public DepartmentDto updateDepartmentSkillGroups(@PathVariable Long id, @Valid @RequestBody List<@Positive Long> skillGroupIds) {
         DepartmentDto department = getDepartmentById(id);
         department.setSkillGroups(
             skillGroupIds.stream().map(sgId -> SkillGroupDto.builder().id(sgId).build()).toList());

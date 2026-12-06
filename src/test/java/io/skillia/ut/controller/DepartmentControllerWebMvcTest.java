@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.skillia.dto.main.DepartmentDto;
 import io.skillia.restcontroller.DepartmentController;
 import io.skillia.service.DepartmentService;
+import io.skillia.ut.testutils.StrictMockBeanExtension;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -18,10 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@ExtendWith(StrictMockBeanExtension.class)
 @WebMvcTest(controllers = DepartmentController.class)
 class DepartmentControllerWebMvcTest {
     @Autowired
@@ -85,5 +90,30 @@ class DepartmentControllerWebMvcTest {
         DepartmentDto response = objectMapper.readValue(responseBytes, DepartmentDto.class);
         assertThat(response.getId()).isEqualTo(deptId);
         assertThat(response.getName()).isEqualTo("name for " + deptId);
+    }
+
+    @Test
+    @WithMockUser
+    void putSkills() throws Exception {
+        Long deptId = 37L;
+        DepartmentDto dept = DepartmentDto.builder().id(deptId).name("name for " + deptId).build();
+        when(departmentService.findDepartmentById(deptId)).thenReturn(Optional.of(dept));
+        when(departmentService.saveDepartment(dept)).thenReturn(Optional.of(dept));
+
+        byte[] responseBytes = mockMvc.perform(put("/api/department/{deptId}/skillGroups", deptId)
+                .with(csrf())
+                .accept(APPLICATION_JSON)
+                .contentType(APPLICATION_JSON)
+                .content("""
+                    [1, 2, 3]"""))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(APPLICATION_JSON))
+            .andDo(print())
+            .andReturn().getResponse().getContentAsByteArray();
+        DepartmentDto response = objectMapper.readValue(responseBytes, DepartmentDto.class);
+        assertThat(response.getId()).isEqualTo(deptId);
+        assertThat(response.getSkillGroups()).hasSize(3)
+            .extracting("id")
+            .containsExactlyInAnyOrder(1L, 2L, 3L);
     }
 }

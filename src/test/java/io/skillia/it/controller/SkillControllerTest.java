@@ -1,5 +1,6 @@
 package io.skillia.it.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.skillia.dto.main.SkillDto;
 import io.skillia.it.controller.testutils.ControllerTestUtils;
 import io.skillia.it.testutils.CleanDbExtension;
@@ -11,9 +12,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 
 @ExtendWith(CleanDbExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -41,7 +44,8 @@ class SkillControllerTest {
         byte[] postSkillResponseBody = wtc.post().uri("/api/skill")
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue("{\"name\": \"" + skillName + "\"}")
+                .bodyValue("""
+                    { "name": "Git", "description":  "some desc" }""")
                 .exchange()
                 .expectStatus().isCreated()
                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
@@ -49,6 +53,7 @@ class SkillControllerTest {
                 .expectBody()
                 .jsonPath("$.name").isEqualTo(skillName)
                 .jsonPath("$.id").isNumber()
+                .jsonPath("$.description").isEqualTo("some desc")
                 .consumeWith(System.out::println)
                 .returnResult()
                 .getResponseBody();
@@ -67,7 +72,51 @@ class SkillControllerTest {
                 .jsonPath("$.id").isEqualTo(createdSkill.getId())
                 .consumeWith(System.out::println);
 
-        // 3rd step -> UPDATE the created skill
+        // 3rd step -> create multiple skills in bulk
+        byte[] responseBodyPostBulk = wtc.post().uri("/api/skill/bulk")
+                .headers(h -> h.setBearerAuth(bearerToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("""
+                    [
+                      {"name": "Sk01", "description": "some desc 1"},
+                      {"name": "Sk02", "description": "some desc 2"}
+                    ]""")
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$").isArray()
+                .jsonPath("$").value(hasSize(2))
+                .consumeWith(System.out::println)
+                .returnResult()
+                .getResponseBody();
+        final List<SkillDto> bulkCreated = objectMapper.readerForListOf(SkillDto.class).readValue(responseBodyPostBulk);
+        assertThat(bulkCreated).extracting(SkillDto::getName)
+            .containsExactlyInAnyOrder("Sk01", "Sk02");
+        assertThat(bulkCreated).extracting(SkillDto::getDescription)
+            .containsExactlyInAnyOrder("some desc 1", "some desc 2");
+        assertThat(bulkCreated).extracting(SkillDto::getId).allMatch(id -> id > 0);
+
+        // 4th step -> RETRIEVE all the existing skills
+        byte[] responseBodyGetAll = wtc.get().uri("/api/skill")
+                .headers(h -> h.setBearerAuth(bearerToken))
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+                .expectBody()
+                .jsonPath("$").isArray()
+                .jsonPath("$").value(hasSize(3))
+                .consumeWith(System.out::println)
+                .returnResult()
+                .getResponseBody();
+        final List<SkillDto> allSkills = objectMapper.readerForListOf(SkillDto.class).readValue(responseBodyGetAll);
+        assertThat(allSkills).extracting(SkillDto::getName)
+            .containsExactlyInAnyOrder("Sk01", "Sk02", skillName);
+        assertThat(allSkills).extracting(SkillDto::getDescription)
+            .containsExactlyInAnyOrder("some desc 1", "some desc 2", "some desc");
+        assertThat(allSkills).extracting(SkillDto::getId).allMatch(id -> id > 0);
+
+        // 5th step -> UPDATE the created skill
         final String updatedSkillName = "Git SCM";
         wtc.patch().uri("/api/skill/{id}", createdSkill.getId())
                 .headers(h -> h.setBearerAuth(bearerToken))
@@ -81,7 +130,7 @@ class SkillControllerTest {
                 .jsonPath("$.id").isEqualTo(createdSkill.getId())
                 .consumeWith(System.out::println);
 
-        // 4th step -> DELETE the created skill
+        // 6th step -> DELETE the created skill
         wtc.delete().uri("/api/skill/{id}", createdSkill.getId())
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .exchange()

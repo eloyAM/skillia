@@ -24,6 +24,7 @@ public class AccessDeniedExceptionHandler extends Component implements HasErrorP
 
     private static VerticalLayout accessDeniedComponent() {
         VerticalLayout layout = new VerticalLayout();
+        layout.addClassName("access-denied-container");
         layout.setAlignItems(FlexComponent.Alignment.CENTER);
         Icon warningIcon = VaadinIcon.LOCK.create();
         warningIcon.setSize("100px");
