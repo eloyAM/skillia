@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.hasSize;
 class SkillControllerTest {
     private final WebTestClient wtc;
     private final TestRestTemplate testRestTemplate;
+
     private String bearerToken = null;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -38,14 +39,34 @@ class SkillControllerTest {
     }
 
     @Test
-    void happyPathCrud() throws Exception {
-        // 1st step -> CREATE a skill
+    void crudScenario() throws Exception {
         final String skillName = "Git";
+        // 1st step -> CREATE a skil
+        final SkillDto createdSkill = createSkill(skillName, "some desc");
+        // 2nd step -> RETRIEVE the created skill
+        retrieveSkill(createdSkill, skillName);
+
+        // 3rd step -> CREATE multiple skills in bulk
+        createSkillsInBulk();
+        // 4th step -> RETRIEVE all the existing skills
+        retrieveAllSkills(skillName);
+
+        // 5th step -> UPDATE the created skill
+        updateSkill(createdSkill, "Git SCM");
+
+        // 6th step -> DELETE the created skill
+        deleteSkill(createdSkill);
+        // 6th step continuation -> check that the skill can't be retrieved after deletion
+        assertSkillDeleted(createdSkill);
+    }
+
+    // Steps
+
+    private SkillDto createSkill(String skillName, String description) throws Exception {
         byte[] postSkillResponseBody = wtc.post().uri("/api/skill")
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue("""
-                    { "name": "Git", "description":  "some desc" }""")
+                .bodyValue("{\"name\": \"" + skillName + "\", \"description\": \"" + description + "\"}")
                 .exchange()
                 .expectStatus().isCreated()
                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
@@ -53,15 +74,17 @@ class SkillControllerTest {
                 .expectBody()
                 .jsonPath("$.name").isEqualTo(skillName)
                 .jsonPath("$.id").isNumber()
-                .jsonPath("$.description").isEqualTo("some desc")
+                .jsonPath("$.description").isEqualTo(description)
                 .consumeWith(System.out::println)
                 .returnResult()
                 .getResponseBody();
         final SkillDto createdSkill = objectMapper.readValue(postSkillResponseBody, SkillDto.class);
         assertThat(createdSkill.getName()).isEqualTo(skillName);
         assertThat(createdSkill.getId()).isGreaterThan(0);
+        return createdSkill;
+    }
 
-        // 2nd step -> RETRIEVE the created skill
+    private void retrieveSkill(SkillDto createdSkill, String skillName) {
         wtc.get().uri("/api/skill/{id}", createdSkill.getId())
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .exchange()
@@ -71,8 +94,9 @@ class SkillControllerTest {
                 .jsonPath("$.name").isEqualTo(skillName)
                 .jsonPath("$.id").isEqualTo(createdSkill.getId())
                 .consumeWith(System.out::println);
+    }
 
-        // 3rd step -> create multiple skills in bulk
+    private void createSkillsInBulk() throws Exception {
         byte[] responseBodyPostBulk = wtc.post().uri("/api/skill/bulk")
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -96,8 +120,9 @@ class SkillControllerTest {
         assertThat(bulkCreated).extracting(SkillDto::getDescription)
             .containsExactlyInAnyOrder("some desc 1", "some desc 2");
         assertThat(bulkCreated).extracting(SkillDto::getId).allMatch(id -> id > 0);
+    }
 
-        // 4th step -> RETRIEVE all the existing skills
+    private void retrieveAllSkills(String skillName) throws Exception {
         byte[] responseBodyGetAll = wtc.get().uri("/api/skill")
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .exchange()
@@ -115,9 +140,9 @@ class SkillControllerTest {
         assertThat(allSkills).extracting(SkillDto::getDescription)
             .containsExactlyInAnyOrder("some desc 1", "some desc 2", "some desc");
         assertThat(allSkills).extracting(SkillDto::getId).allMatch(id -> id > 0);
+    }
 
-        // 5th step -> UPDATE the created skill
-        final String updatedSkillName = "Git SCM";
+    private void updateSkill(SkillDto createdSkill, String updatedSkillName) {
         wtc.patch().uri("/api/skill/{id}", createdSkill.getId())
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -129,8 +154,9 @@ class SkillControllerTest {
                 .jsonPath("$.name").isEqualTo(updatedSkillName)
                 .jsonPath("$.id").isEqualTo(createdSkill.getId())
                 .consumeWith(System.out::println);
+    }
 
-        // 6th step -> DELETE the created skill
+    private void deleteSkill(SkillDto createdSkill) {
         wtc.delete().uri("/api/skill/{id}", createdSkill.getId())
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .exchange()
@@ -138,8 +164,9 @@ class SkillControllerTest {
                 .expectBody()
                 .consumeWith(System.out::println)
                 .isEmpty();
+    }
 
-        // 4th step continuation -> check that the skill can't be retrieved after deletion
+    private void assertSkillDeleted(SkillDto createdSkill) {
         wtc.get().uri("/api/skill/{id}", createdSkill.getId())
                 .headers(h -> h.setBearerAuth(bearerToken))
                 .exchange()

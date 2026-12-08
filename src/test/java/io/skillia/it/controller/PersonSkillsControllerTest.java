@@ -34,9 +34,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PersonSkillsControllerTest {
     private final WebTestClient wtc;
     private final TestRestTemplate testRestTemplate;
-    private String bearerToken = null;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+
     private final RestClient restClient;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private String bearerToken = null;
 
     @Autowired
     public PersonSkillsControllerTest(WebTestClient wtc, TestRestTemplate testRestTemplate) {
@@ -51,7 +52,7 @@ class PersonSkillsControllerTest {
     }
 
     @Test
-    void happyPathCrud() throws Exception {
+    void crudScenario() throws Exception {
         final String skillName = "Docker";
         final Integer skillLevel = 3;
         final Long skillId = createSkill(skillName);
