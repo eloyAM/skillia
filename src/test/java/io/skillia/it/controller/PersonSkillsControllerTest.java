@@ -1,27 +1,21 @@
 package io.skillia.it.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jayway.jsonpath.JsonPath;
 import io.skillia.dto.main.AcquiredSkillDto;
 import io.skillia.dto.main.PersonWithSkillsDto;
 import io.skillia.dto.main.SkillDto;
 import io.skillia.dto.skillperson.PersonWithLevelDto;
+import io.skillia.it.controller.testutils.ControllerTestBase;
 import io.skillia.it.controller.testutils.ControllerTestUtils;
-import io.skillia.it.testutils.CleanDbExtension;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.client.RestClient;
-import org.testcontainers.shaded.com.fasterxml.jackson.core.JsonProcessingException;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.node.ArrayNode;
-import org.testcontainers.shaded.com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.text.MessageFormat;
@@ -29,26 +23,13 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(CleanDbExtension.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class PersonSkillsControllerTest {
-    private final WebTestClient wtc;
-    private final TestRestTemplate testRestTemplate;
-
-    private final RestClient restClient;
-    private final ObjectMapper objectMapper = new ObjectMapper();
-    private String bearerToken = null;
-
-    @Autowired
-    public PersonSkillsControllerTest(WebTestClient wtc, TestRestTemplate testRestTemplate) {
-        this.wtc = wtc;
-        this.testRestTemplate = testRestTemplate;
-        this.restClient = RestClient.create(this.testRestTemplate.getRootUri());
-    }
+class PersonSkillsControllerTest extends ControllerTestBase {
+    private RestClient restClient;
 
     @BeforeEach
     void setUp() {
-        bearerToken = ControllerTestUtils.getBearerToken(testRestTemplate);
+        super.baseSetUp();
+        this.restClient = RestClient.create(this.testRestTemplate.getRootUri());
     }
 
     @Test
@@ -209,10 +190,9 @@ class PersonSkillsControllerTest {
 
         PersonWithSkillsDto getAllResponseBodyPerson1 = getAllResponseBody.stream()
                 .filter(p -> usernames[0].equals(p.getPerson().getUsername()))
-                .findFirst().orElse(null);
-        assertThat(getAllResponseBodyPerson1.getSkills()).hasSize(1);
+                .findFirst().orElseThrow();
         assertThat(getAllResponseBodyPerson1.getSkills())
-                .first()
+                .singleElement()
                 .extracting(AcquiredSkillDto::getSkill)
                 .extracting(SkillDto::getId)
                 .isEqualTo(skillId);
@@ -223,10 +203,9 @@ class PersonSkillsControllerTest {
 
         PersonWithSkillsDto getAllResponseBodyPerson2 = getAllResponseBody.stream()
                 .filter(p -> usernames[1].equals(p.getPerson().getUsername()))
-                .findFirst().orElse(null);
-        assertThat(getAllResponseBodyPerson2.getSkills()).hasSize(1);
+                .findFirst().orElseThrow();
         assertThat(getAllResponseBodyPerson2.getSkills())
-                .first()
+                .singleElement()
                 .extracting(AcquiredSkillDto::getSkill)
                 .extracting(SkillDto::getId)
                 .isEqualTo(skillId);
@@ -305,15 +284,14 @@ class PersonSkillsControllerTest {
         // assert person01
         PersonWithLevelDto person01 = responseBody.stream()
                 .filter(dto -> usernames[0].equals(dto.getPerson().getUsername()))
-                .findFirst().orElse(null);
+                .findFirst().orElseThrow();
         assertThat(person01.getLevel())
                 .isEqualTo(skillLevel01);
 
         // assert person02, but in a fluent manner
         assertThat(responseBody)
                 .filteredOn(dto -> usernames[1].equals(dto.getPerson().getUsername()))
-                .hasSize(1)
-                .first()
+                .singleElement()
                 .extracting(PersonWithLevelDto::getLevel)
                 .isEqualTo(skillLevel02);
     }
